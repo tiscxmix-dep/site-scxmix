@@ -9,6 +9,6 @@
    de exemplo e o painel avisa que falta configurar.
    ========================================================= */
 window.SCX_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://yoexkkgnwllxlodgjasa.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlvZXhra2dud2xseGxvZGdqYXNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3NjE1MjYsImV4cCI6MjExMDMzNzUyNn0.rB3mIv3S432ProNUDSaFG8PAK6H99Dz0zgrLyD58j9Q"
 };
