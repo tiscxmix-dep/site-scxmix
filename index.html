@@ -502,8 +502,9 @@ function renderTudo(){
   $("#secDepartamentos").hidden = !site.secoes.departamentos;
   $("#tDep").textContent = site.tituloDepartamentos; $("#sDep").textContent = site.subDepartamentos;
   $("#catGrid").innerHTML = categorias.map(c=>`<button class="cat" type="button" data-cat="${esc(c.id)}"><div class="ic">${ICONES[c.icone]||ICONES.caixa}</div>${esc(c.nome)}</button>`).join("");
-  $("#navCats").innerHTML = `<button type="button" data-cat="destaque">Ofertas</button>` + categorias.map(c=>`<button type="button" data-cat="${esc(c.id)}">${esc(c.nome)}</button>`).join("") + `<button type="button" data-cat="todos">Todos os produtos</button>`;
-  $("#filtros").innerHTML = [["destaque","Ofertas"],["todos","Todos"],...categorias.map(c=>[c.id,c.nome.split(" ")[0]])].map(([i,n])=>`<button class="chip" type="button" data-cat="${esc(i)}">${esc(n)}</button>`).join("");
+  const temOferta = produtos.some(p=>p.destaque);
+  $("#navCats").innerHTML = (temOferta?`<button type="button" data-cat="destaque">Ofertas</button>`:"") + categorias.map(c=>`<button type="button" data-cat="${esc(c.id)}">${esc(c.nome)}</button>`).join("") + `<button type="button" data-cat="todos">Todos os produtos</button>`;
+  $("#filtros").innerHTML = [...(temOferta?[["destaque","Ofertas"]]:[]),["todos","Todos"],...categorias.map(c=>[c.id,c.nome.split(" ")[0]])].map(([i,n])=>`<button class="chip" type="button" data-cat="${esc(i)}">${esc(n)}</button>`).join("");
   $("#notaPrecos").textContent = site.notaPrecos;
   if(!produtos.some(p=>p.destaque) && filtro==="destaque") filtro = "todos";
 

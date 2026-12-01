@@ -36,6 +36,7 @@ create table if not exists public.categorias (
 create table if not exists public.produtos (
   id         bigint generated always as identity primary key,
   nome       text not null check (char_length(nome) between 2 and 120),
+  codigo     text,          -- código interno (o mesmo do sistema de vendas)
   categoria  text references public.categorias(id) on update cascade on delete set null,
   unidade    text not null default 'unid.',
   preco      numeric(12,2) not null default 0 check (preco >= 0),
@@ -101,6 +102,8 @@ create table if not exists public.acessos (
 create index if not exists leads_criado_idx   on public.leads (criado_em desc);
 create index if not exists acessos_criado_idx on public.acessos (criado_em desc);
 create index if not exists produtos_cat_idx   on public.produtos (categoria);
+alter table public.produtos add column if not exists codigo text;
+create unique index if not exists produtos_codigo_key on public.produtos (codigo);
 
 -- ---------- Quem é administrador ----------
 create or replace function public.is_admin()

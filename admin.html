@@ -824,7 +824,7 @@ let filtroProd = { busca:"", cat:"" };
 async function pgProdutos(el){
   el.innerHTML = `
     <div class="barra-ferr">
-      <input type="search" id="pBusca" placeholder="Buscar produto" style="max-width:280px" aria-label="Buscar produto">
+      <input type="search" id="pBusca" placeholder="Buscar por nome ou código" style="max-width:280px" aria-label="Buscar produto">
       <select id="pCat" style="width:auto" aria-label="Departamento"><option value="">Todos os departamentos</option>${cats.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}<option value="__sem">Sem departamento</option></select>
       <span class="esp"></span>
       <button class="btn prim" type="button" id="novoProd">+ Novo produto</button>
@@ -835,13 +835,13 @@ async function pgProdutos(el){
   $("#pBusca").value = filtroProd.busca; $("#pCat").value = filtroProd.cat;
   const norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
   const desenha = () => {
-    const ls = prods.filter(p => (!filtroProd.busca || norm(p.nome).includes(norm(filtroProd.busca))) &&
+    const ls = prods.filter(p => (!filtroProd.busca || norm(p.nome).includes(norm(filtroProd.busca)) || String(p.codigo||"")===filtroProd.busca.trim()) &&
       (!filtroProd.cat || (filtroProd.cat==="__sem" ? !p.categoria : p.categoria===filtroProd.cat)))
       .sort((a,b)=>(a.categoria||"").localeCompare(b.categoria||"") || a.nome.localeCompare(b.nome));
     const ic = p => ICONES[(cats.find(c=>c.id===p.categoria)||{}).icone] || ICONES.caixa;
     $("#pCorpo").innerHTML = ls.length ? ls.map(p=>`<tr data-id="${p.id}">
       <td>${urlSegura(p.foto_url)?`<img class="thumb" src="${esc(p.foto_url)}" alt="">`:`<div class="thumb">${ic(p)}</div>`}</td>
-      <td><b>${esc(p.nome)}</b><br><small style="color:var(--muted)">por ${esc(p.unidade)}</small></td>
+      <td><b>${esc(p.nome)}</b><br><small style="color:var(--muted)">por ${esc(p.unidade)}${p.codigo?` · cód. ${esc(p.codigo)}`:""}</small></td>
       <td>${esc((cats.find(c=>c.id===p.categoria)||{}).nome||"—")}</td>
       <td class="dir"><input class="preco-in num" type="text" inputmode="decimal" data-campo="preco" value="${fmtNum(p.preco)}" aria-label="Preço de ${esc(p.nome)}"></td>
       <td class="dir"><input class="preco-in num" type="text" inputmode="decimal" data-campo="preco_de" value="${fmtNum(p.preco_de)}" placeholder="—" aria-label="Preço antigo de ${esc(p.nome)}"></td>
@@ -874,7 +874,7 @@ async function pgProdutos(el){
 function editarProduto(p, aoSalvar){
   const novo = !p; p = p ? {...p} : { ativo:true, destaque:false, unidade:"unid.", categoria: filtroProd.cat && filtroProd.cat!=="__sem" ? filtroProd.cat : (cats[0]||{}).id };
   const d = abrirDialogo({ titulo: novo?"Novo produto":"Editar produto", corpo: `
-    <div class="campo"><label for="eNome">Nome do produto</label><input type="text" id="eNome" maxlength="120" placeholder="Ex.: Cimento CP II 50 kg"></div>
+    <div class="grade3"><div class="campo" style="grid-column:span 2"><label for="eNome">Nome do produto</label><input type="text" id="eNome" maxlength="120" placeholder="Ex.: Cimento CP II 50 kg"></div><div class="campo"><label for="eCod">Código (opcional)</label><input type="text" id="eCod" maxlength="30" placeholder="o mesmo do sistema de vendas"></div></div>
     <div class="grade3">
       <div class="campo"><label for="eCat">Departamento</label><select id="eCat"><option value="">Sem departamento</option>${cats.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></div>
       <div class="campo"><label for="eUn">Vendido por</label><input type="text" id="eUn" maxlength="20" list="unidades" placeholder="saco, m², unid."><datalist id="unidades"><option>unid.</option><option>saco</option><option>m²</option><option>m³</option><option>metro</option><option>barra</option><option>rolo</option><option>lata</option><option>galão</option><option>balde</option><option>milheiro</option><option>caixa</option><option>pacote</option><option>kg</option></datalist></div>
@@ -887,7 +887,7 @@ function editarProduto(p, aoSalvar){
     <div class="campo"><label for="eDesc">Descrição (opcional)</label><textarea id="eDesc" maxlength="1500" placeholder="Marca, medidas, rendimento, cor..."></textarea></div>
     <div class="campo"><span class="rot">Foto</span><div id="eFoto"></div></div>`,
     rodape: `${novo?"":`<button class="btn perigo esq" type="button" data-del>Excluir produto</button>`}<button class="btn" type="button" data-canc>Cancelar</button><button class="btn prim" type="button" data-ok>Salvar produto</button>` });
-  $("#eNome").value=p.nome||""; $("#eCat").value=p.categoria||""; $("#eUn").value=p.unidade||""; $("#eDest").checked=!!p.destaque; $("#eAtivo").checked=p.ativo!==false;
+  $("#eNome").value=p.nome||""; $("#eCod").value=p.codigo||""; $("#eCat").value=p.categoria||""; $("#eUn").value=p.unidade||""; $("#eDest").checked=!!p.destaque; $("#eAtivo").checked=p.ativo!==false;
   $("#ePreco").value=fmtNum(p.preco); $("#eDe").value=fmtNum(p.preco_de); $("#eDesc").value=p.descricao||"";
   const foto = campoImagem($("#eFoto"), urlSegura(p.foto_url), { pasta:"produtos", maxW:1000, maxH:1000, dica:"Foto quadrada ou 4:3, fundo claro" });
   $("[data-canc]",d.el).onclick = d.fechar;
@@ -898,7 +898,7 @@ function editarProduto(p, aoSalvar){
     if(isNaN(de)) return toast("O preço “de” está inválido.", true);
     const btn=e.target; btn.disabled=true; btn.textContent="Salvando…";
     try{
-      const dados = { nome, categoria: $("#eCat").value||null, unidade: $("#eUn").value.trim()||"unid.", preco, preco_de: de, destaque: $("#eDest").checked, ativo: $("#eAtivo").checked, descricao: $("#eDesc").value.trim()||null };
+      const dados = { nome, codigo: $("#eCod").value.trim()||null, categoria: $("#eCat").value||null, unidade: $("#eUn").value.trim()||"unid.", preco, preco_de: de, destaque: $("#eDest").checked, ativo: $("#eAtivo").checked, descricao: $("#eDesc").value.trim()||null };
       dados.foto_url = await foto.salvar();
       const r = novo ? await sb.from("produtos").insert(dados).select().single() : await sb.from("produtos").update(dados).eq("id", p.id).select().single();
       if(r.error) throw r.error;
