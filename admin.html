@@ -877,7 +877,7 @@ function editarProduto(p, aoSalvar){
     <div class="grade3"><div class="campo" style="grid-column:span 2"><label for="eNome">Nome do produto</label><input type="text" id="eNome" maxlength="120" placeholder="Ex.: Cimento CP II 50 kg"></div><div class="campo"><label for="eCod">Código (opcional)</label><input type="text" id="eCod" maxlength="30" placeholder="o mesmo do sistema de vendas"></div></div>
     <div class="grade3">
       <div class="campo"><label for="eCat">Departamento</label><select id="eCat"><option value="">Sem departamento</option>${cats.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></div>
-      <div class="campo"><label for="eUn">Vendido por</label><input type="text" id="eUn" maxlength="20" list="unidades" placeholder="saco, m², unid."><datalist id="unidades"><option>unid.</option><option>saco</option><option>m²</option><option>m³</option><option>metro</option><option>barra</option><option>rolo</option><option>lata</option><option>galão</option><option>balde</option><option>milheiro</option><option>caixa</option><option>pacote</option><option>kg</option></datalist></div>
+      <div class="campo"><label for="eUnSel">Vendido por</label><select id="eUnSel"><optgroup label="Quantidade"><option value="unid.">unid.</option><option value="peça">peça</option><option value="par">par</option><option value="jogo">jogo</option><option value="kit">kit</option><option value="conjunto">conjunto</option><option value="dúzia">dúzia</option><option value="cento">cento</option><option value="milheiro">milheiro</option></optgroup><optgroup label="Embalagem"><option value="caixa">caixa</option><option value="pacote">pacote</option><option value="saco">saco</option><option value="fardo">fardo</option><option value="lata">lata</option><option value="galão">galão</option><option value="balde">balde</option><option value="frasco">frasco</option><option value="tubo">tubo</option><option value="bisnaga">bisnaga</option><option value="rolo">rolo</option><option value="barra">barra</option><option value="carretel">carretel</option><option value="cartela">cartela</option></optgroup><optgroup label="Comprimento, área e volume"><option value="metro">metro</option><option value="cm">cm</option><option value="m²">m²</option><option value="m³">m³</option></optgroup><optgroup label="Peso"><option value="kg">kg</option><option value="g">g</option><option value="tonelada">tonelada</option></optgroup><optgroup label="Líquidos"><option value="litro">litro</option><option value="ml">ml</option></optgroup><option value="__outra">Outra (digitar)…</option></select><input type="text" id="eUn" maxlength="20" placeholder="Digite a unidade, ex.: carrada" hidden style="margin-top:6px"><small>Aparece no site depois do preço, ex.: R$ 3,75 /metro.</small></div>
       <div class="campo"><span class="rot">&nbsp;</span><div style="display:flex;gap:16px;flex-wrap:wrap;padding-top:6px"><label class="chk"><input type="checkbox" id="eDest"> Oferta</label><label class="chk"><input type="checkbox" id="eAtivo"> No site</label></div></div>
     </div>
     <div class="grade2">
@@ -887,7 +887,9 @@ function editarProduto(p, aoSalvar){
     <div class="campo"><label for="eDesc">Descrição (opcional)</label><textarea id="eDesc" maxlength="1500" placeholder="Marca, medidas, rendimento, cor..."></textarea></div>
     <div class="campo"><span class="rot">Foto</span><div id="eFoto"></div></div>`,
     rodape: `${novo?"":`<button class="btn perigo esq" type="button" data-del>Excluir produto</button>`}<button class="btn" type="button" data-canc>Cancelar</button><button class="btn prim" type="button" data-ok>Salvar produto</button>` });
-  $("#eNome").value=p.nome||""; $("#eCod").value=p.codigo||""; $("#eCat").value=p.categoria||""; $("#eUn").value=p.unidade||""; $("#eDest").checked=!!p.destaque; $("#eAtivo").checked=p.ativo!==false;
+  $("#eNome").value=p.nome||""; $("#eCod").value=p.codigo||""; $("#eCat").value=p.categoria||""; { const un=p.unidade||"unid.", sel=$("#eUnSel"), lista=[...sel.options].map(o=>o.value);
+    if(lista.includes(un)){ sel.value=un; } else { sel.value="__outra"; $("#eUn").value=un; $("#eUn").hidden=false; }
+    sel.onchange=()=>{ const outra=sel.value==="__outra"; $("#eUn").hidden=!outra; if(outra) $("#eUn").focus(); }; } $("#eDest").checked=!!p.destaque; $("#eAtivo").checked=p.ativo!==false;
   $("#ePreco").value=fmtNum(p.preco); $("#eDe").value=fmtNum(p.preco_de); $("#eDesc").value=p.descricao||"";
   const foto = campoImagem($("#eFoto"), urlSegura(p.foto_url), { pasta:"produtos", maxW:1000, maxH:1000, dica:"Foto quadrada ou 4:3, fundo claro" });
   $("[data-canc]",d.el).onclick = d.fechar;
@@ -898,7 +900,7 @@ function editarProduto(p, aoSalvar){
     if(isNaN(de)) return toast("O preço “de” está inválido.", true);
     const btn=e.target; btn.disabled=true; btn.textContent="Salvando…";
     try{
-      const dados = { nome, codigo: $("#eCod").value.trim()||null, categoria: $("#eCat").value||null, unidade: $("#eUn").value.trim()||"unid.", preco, preco_de: de, destaque: $("#eDest").checked, ativo: $("#eAtivo").checked, descricao: $("#eDesc").value.trim()||null };
+      const dados = { nome, codigo: $("#eCod").value.trim()||null, categoria: $("#eCat").value||null, unidade: ($("#eUnSel").value==="__outra" ? $("#eUn").value.trim() : $("#eUnSel").value)||"unid.", preco, preco_de: de, destaque: $("#eDest").checked, ativo: $("#eAtivo").checked, descricao: $("#eDesc").value.trim()||null };
       dados.foto_url = await foto.salvar();
       const r = novo ? await sb.from("produtos").insert(dados).select().single() : await sb.from("produtos").update(dados).eq("id", p.id).select().single();
       if(r.error) throw r.error;
